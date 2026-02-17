@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<title>HackOS v2.4 — OSA 3: KAKSOISAGENTTI</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inconsolata:wght@300;400;700&family=Orbitron:wght@400;700;900&family=VT323&display=swap');
+
+:root {
+  --cyan: #00e5ff;
+  --cyan-dim: #007a8a;
+  --cyan-dark: #001a1f;
+  --purple: #cc00ff;
+  --purple-dim: #660080;
+  --red: #ff2255;
+  --green: #00ff88;
+  --amber: #ffaa00;
+  --bg: #020810;
+  --win-bg: #050f18;
+  --text: #00e5ff;
+  --text-dim: #005566;
+  --text-bright: #88eeff;
+  --glow: 0 0 8px #00e5ff66;
+  --glow-strong: 0 0 20px #00e5ffaa;
+  --glow-purple: 0 0 12px #cc00ff88;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; user-select:none; }
+
+body {
+  font-family: 'Inconsolata', monospace;
+  background: var(--bg);
+  color: var(--text);
+  width:100vw; height:100vh;
+  overflow:hidden;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Crect x='7' y='0' width='4' height='18' fill='%2300e5ff' opacity='0.8'/%3E%3Crect x='0' y='7' width='18' height='4' fill='%2300e5ff' opacity='0.8'/%3E%3C/svg%3E") 9 9, crosshair;
+}
+
+/* SCANLINES */
+#scanlines {
+  position:fixed; inset:0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+  pointer-events:none; z-index:9999;
+}
+#vignette {
+  position:fixed; inset:0;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.85) 100%);
+  pointer-events:none; z-index:9998;
+}
+
+/* DESKTOP */
+#desktop {
+  position:absolute; top:0; left:0;
+  width:100%; height:calc(100% - 42px);
+  background:
+    radial-gradient(ellipse 60% 40% at 80% 80%, #001a2a 0%, transparent 60%),
+    radial-gradient(ellipse 40% 60% at 20% 20%, #0a001a 0%, transparent 50%),
+    #020810;
+  overflow:hidden;
+}
+
+/* Grid lines */
+#desktop::before {
+  content:'';
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(0,229,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,255,0.04) 1px, transparent 1px);
+  background-size:50px 50px;
+}
+
+/* DESKTOP ICONS */
+.desktop-icon {
+  position:absolute; width:76px; text-align:center;
+  cursor:pointer; padding:6px;
+  border:1px solid transparent; border-radius:3px;
+  transition:all 0.2s;
+}
+.desktop-icon:hover {
+  background:rgba(0,229,255,0.07);
+  border-color:var(--cyan-dim);
+  box-shadow:var(--glow);
+}
+.icon-glyph { font-size:28px; display:block; margin-bottom:5px; filter:drop-shadow(0 0 6px var(--cyan)); }
+.icon-label { font-size:10px; color:var(--text); text-shadow:0 0 5px var(--cyan); word-break:break-word; }
+.badge {
+  position:absolute; top:2px; right:2px;
+  background:var(--red); color:#fff;
+  font-size:9px; width:14px; height:14px;
+  border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-family:'Orbitron',sans-serif; font-weight:700;
+}
+
+/* TASKBAR */
+#taskbar {
+  position:absolute; bottom:0; left:0; right:0; height:42px;
+  background:#020608;
+  border-top:1px solid var(--cyan-dim);
+  display:flex; align-items:center; gap:4px; padding:0 8px;
+  box-shadow:0 -2px 20px rgba(0,229,255,0.06);
+  z-index:100;
+}
+#start-btn {
+  background:var(--cyan-dark);
+  border:1px solid var(--cyan);
+  color:var(--cyan);
+  font-family:'Orbitron',sans-serif; font-size:10px; font-weight:700;
+  padding:5px 12px; cursor:pointer; letter-spacing:2px;
+  box-shadow:var(--glow); transition:all 0.15s;
+}
+#start-btn:hover { background:var(--cyan); color:var(--bg); }
+.taskbar-sep { width:1px; height:24px; background:var(--cyan-dim); opacity:0.3; margin:0 4px; }
+.taskbar-win {
+  background:rgba(0,229,255,0.05); border:1px solid var(--cyan-dim);
+  color:var(--text-dim); font-size:11px; padding:4px 10px;
+  cursor:pointer; max-width:130px; overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap; transition:all 0.15s;
+}
+.taskbar-win:hover, .taskbar-win.active { background:rgba(0,229,255,0.12); color:var(--text); border-color:var(--cyan); box-shadow:var(--glow); }
+#taskbar-right { margin-left:auto; display:flex; align-items:center; gap:14px; }
+#clock { font-family:'VT323',monospace; font-size:22px; color:var(--cyan); text-shadow:var(--glow); }
+
+/* TRUST METER */
+#trust-bar-wrap {
+  display:flex; align-items:center; gap:8px; font-size:10px;
+  font-family:'Orbitron',sans-serif; letter-spacing:1px;
+}
+.trust-label { color:var(--text-dim); }
+.trust-track { width:80px; height:6px; background:#0a1a20; border:1px solid var(--cyan-dim); }
+.trust-fill { height:100%; background:var(--cyan); transition:width 0.5s; box-shadow:var(--glow); }
+#trust-val { color:var(--cyan); font-size:11px; }
+
+/* WINDOWS */
+.window {
+  position:absolute; min-width:300px; min-height:200px;
+  background:var(--win-bg);
+  border:1px solid var(--cyan-dim);
+  box-shadow:0 0 20px rgba(0,229,255,0.08), inset 0 0 40px rgba(0,229,255,0.02);
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.window.focused {
+  border-color:var(--cyan);
+  box-shadow:0 0 30px rgba(0,229,255,0.2), inset 0 0 40px rgba(0,229,255,0.04);
+  z-index:50 !important;
+}
+.titlebar {
+  height:30px; background:rgba(0,229,255,0.08);
+  border-bottom:1px solid var(--cyan-dim);
+  display:flex; align-items:center; padding:0 8px; gap:8px;
+  cursor:move; flex-shrink:0;
+}
+.titlebar-dots { display:flex; gap:5px; }
+.dot { width:10px; height:10px; border-radius:50%; cursor:pointer; transition:transform 0.15s; }
+.dot:hover { transform:scale(1.2); }
+.dot-close { background:var(--red); box-shadow:0 0 4px var(--red); }
+.dot-min { background:var(--amber); box-shadow:0 0 4px var(--amber); }
+.dot-max { background:#333; }
+.titlebar-title { font-family:'Orbitron',sans-serif; font-size:9px; letter-spacing:2px; color:var(--text); text-shadow:var(--glow); flex:1; text-align:center; }
+.win-content { flex:1; overflow:hidden; display:flex; flex-direction:column; }
+.resize-handle { position:absolute; bottom:0; right:0; width:14px; height:14px; cursor:se-resize; background:linear-gradient(135deg,transparent 50%,var(--cyan-dim) 50%); opacity:0.4; }
+
+/* TERMINAL */
+.terminal-output { flex:1; overflow-y:auto; padding:10px; font-size:13px; line-height:1.7; scrollbar-width:thin; scrollbar-color:var(--cyan-dim) transparent; }
+.terminal-output::-webkit-scrollbar { width:3px; }
+.terminal-output::-webkit-scrollbar-thumb { background:var(--cyan-dim); }
+.term-line { margin:1px 0; word-break:break-all; }
+.term-line.cmd { color:var(--text-bright); }
+.term-line.err { color:var(--red); }
+.term-line.success { color:var(--green); }
+.term-line.info { color:var(--purple); }
+.term-line.dim { color:var(--text-dim); }
+.term-line.warn { color:var(--amber); }
+.term-line.header { font-family:'VT323',monospace; font-size:22px; color:var(--cyan); text-shadow:var(--glow-strong); }
+.term-line.agent { color:var(--cyan); }
+.terminal-input-row { display:flex; align-items:center; padding:6px 10px; border-top:1px solid var(--cyan-dark); flex-shrink:0; }
+.terminal-prompt { color:var(--text-bright); margin-right:6px; font-size:13px; white-space:nowrap; }
+.terminal-input { flex:1; background:transparent; border:none; outline:none; color:var(--text); font-family:'Inconsolata',monospace; font-size:13px; caret-color:var(--cyan); }
+
+/* PHONE APP */
+.phone-shell {
+  flex:1; display:flex; flex-direction:column;
+  background:#000; border-radius:0;
+}
+.phone-status-bar {
+  background:#050f18; padding:4px 12px;
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:10px; color:var(--cyan-dim); flex-shrink:0;
+  border-bottom:1px solid var(--cyan-dark);
+}
+.phone-contacts { flex:1; overflow-y:auto; }
+.contact-item {
+  display:flex; align-items:center; gap:12px;
+  padding:10px 14px; cursor:pointer;
+  border-bottom:1px solid var(--cyan-dark);
+  transition:background 0.1s;
+}
+.contact-item:hover { background:rgba(0,229,255,0.06); }
+.contact-avatar {
+  width:36px; height:36px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:16px; flex-shrink:0;
+  border:1px solid var(--cyan-dim);
+}
+.contact-info { flex:1; }
+.contact-name { font-size:13px; color:var(--text); }
+.contact-status { font-size:10px; color:var(--text-dim); margin-top:2px; }
+.contact-trust {
+  font-size:9px; padding:2px 6px;
+  border-radius:2px; font-family:'Orbitron',sans-serif;
+}
+.contact-trust.high { background:rgba(0,255,136,0.1); color:var(--green); border:1px solid var(--green); }
+.contact-trust.med { background:rgba(255,170,0,0.1); color:var(--amber); border:1px solid var(--amber); }
+.contact-trust.low { background:rgba(255,34,85,0.1); color:var(--red); border:1px solid var(--red); }
+.contact-trust.unknown { background:rgba(0,229,255,0.1); color:var(--cyan); border:1px solid var(--cyan-dim); }
+
+/* CALL SCREEN */
+.call-screen {
+  flex:1; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  background:linear-gradient(180deg, #020810 0%, #050f18 100%);
+  padding:20px;
+}
+.call-avatar { font-size:52px; margin-bottom:16px; filter:drop-shadow(0 0 10px var(--cyan)); }
+.call-name { font-family:'Orbitron',sans-serif; font-size:18px; color:var(--text); margin-bottom:6px; letter-spacing:2px; }
+.call-status { font-size:12px; color:var(--text-dim); margin-bottom:30px; }
+.call-transcript {
+  width:100%; max-height:160px; overflow-y:auto;
+  background:rgba(0,229,255,0.03); border:1px solid var(--cyan-dark);
+  padding:10px; margin-bottom:20px; font-size:12px; line-height:1.8;
+}
+.call-msg { margin:3px 0; }
+.call-msg.them { color:var(--cyan); }
+.call-msg.you { color:var(--text-dim); text-align:right; }
+.call-msg.system { color:var(--text-dim); font-style:italic; font-size:10px; text-align:center; }
+.call-choices { display:flex; flex-direction:column; gap:8px; width:100%; }
+.call-choice {
+  background:rgba(0,229,255,0.05); border:1px solid var(--cyan-dim);
+  color:var(--text-dim); padding:8px 14px; cursor:pointer;
+  font-size:12px; transition:all 0.15s; text-align:left;
+  font-family:'Inconsolata',monospace;
+}
+.call-choice:hover { background:rgba(0,229,255,0.12); color:var(--text); border-color:var(--cyan); box-shadow:var(--glow); }
+.call-choice.trust { border-color:var(--green); }
+.call-choice.trust:hover { background:rgba(0,255,136,0.1); color:var(--green); }
+.call-choice.betray { border-color:var(--red); }
+.call-choice.betray:hover { background:rgba(255,34,85,0.1); color:var(--red); }
+.call-end-btn { margin-top:16px; padding:8px 24px; background:rgba(255,34,85,0.1); border:1px solid var(--red); color:var(--red); cursor:pointer; font-size:12px; transition:all 0.15s; }
+.call-end-btn:hover { background:var(--red); color:#fff; }
+
+/* MAP */
+.map-container { flex:1; position:relative; overflow:hidden; background:#020810; }
+.map-canvas { width:100%; height:100%; }
+.map-toolbar { padding:6px 12px; border-bottom:1px solid var(--cyan-dark); display:flex; gap:12px; align-items:center; flex-shrink:0; font-size:11px; }
+.map-legend { display:flex; gap:10px; color:var(--text-dim); }
+.map-legend span { display:flex; align-items:center; gap:4px; }
+.map-info { flex:1; text-align:right; color:var(--cyan-dim); font-size:10px; }
+
+/* EVIDENCE BOARD */
+.evidence-board { flex:1; padding:14px; overflow-y:auto; display:flex; flex-wrap:wrap; gap:12px; align-content:flex-start; }
+.evidence-card {
+  background:rgba(0,229,255,0.04); border:1px solid var(--cyan-dark);
+  padding:10px 12px; width:calc(50% - 6px);
+  transition:all 0.15s; cursor:pointer;
+}
+.evidence-card:hover { border-color:var(--cyan-dim); box-shadow:var(--glow); }
+.evidence-card.revealed { border-color:var(--cyan); background:rgba(0,229,255,0.08); }
+.evidence-card.suspicious { border-color:var(--red); background:rgba(255,34,85,0.05); }
+.evidence-card h4 { font-family:'Orbitron',sans-serif; font-size:9px; letter-spacing:2px; color:var(--cyan-dim); margin-bottom:6px; }
+.evidence-card p { font-size:11px; color:var(--text-dim); line-height:1.6; }
+.evidence-card .verdict { font-size:10px; margin-top:6px; font-style:italic; }
+.evidence-card .verdict.trust { color:var(--green); }
+.evidence-card .verdict.betray { color:var(--red); }
+.evidence-card .verdict.unknown { color:var(--amber); }
+
+.evidence-toolbar {
+  padding:8px 12px; border-bottom:1px solid var(--cyan-dark);
+  display:flex; gap:8px; align-items:center; flex-shrink:0;
+}
+.ev-filter { background:transparent; border:1px solid var(--cyan-dark); color:var(--text-dim); font-size:11px; padding:3px 8px; cursor:pointer; transition:all 0.15s; font-family:'Inconsolata',monospace; }
+.ev-filter:hover, .ev-filter.active { border-color:var(--cyan); color:var(--text); background:rgba(0,229,255,0.08); }
+
+/* VERDICT SCREEN */
+.verdict-container {
+  flex:1; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; padding:24px;
+  text-align:center;
+}
+.verdict-title { font-family:'VT323',monospace; font-size:48px; color:var(--cyan); text-shadow:var(--glow-strong); margin-bottom:16px; }
+.verdict-desc { font-size:13px; color:var(--text-dim); line-height:1.8; margin-bottom:24px; max-width:360px; }
+.verdict-agents { display:flex; gap:16px; justify-content:center; margin-bottom:24px; }
+.verdict-agent { text-align:center; padding:12px 16px; border:1px solid var(--cyan-dark); }
+.verdict-agent .va-name { font-family:'Orbitron',sans-serif; font-size:10px; letter-spacing:2px; margin-bottom:4px; }
+.verdict-agent .va-status { font-size:12px; }
+
+/* PROGRESS PANEL */
+#progress-panel {
+  position:absolute; top:10px; right:10px;
+  background:rgba(2,8,16,0.95); border:1px solid var(--cyan-dim);
+  padding:12px 14px; font-size:11px; min-width:200px;
+  box-shadow:var(--glow);
+}
+#progress-panel h4 { font-family:'Orbitron',sans-serif; font-size:9px; letter-spacing:2px; color:var(--cyan-dim); margin-bottom:8px; }
+.obj-item { display:flex; align-items:center; gap:6px; margin:3px 0; }
+.obj-check { color:var(--green); }
+.obj-pending { color:var(--text-dim); }
+.obj-text { color:var(--text-dim); font-size:11px; }
+.obj-text.done { text-decoration:line-through; opacity:0.4; }
+.obj-text.active { color:var(--cyan); }
+
+/* NOTIFICATIONS */
+#notifications { position:fixed; top:10px; left:50%; transform:translateX(-50%); z-index:9990; display:flex; flex-direction:column; gap:6px; align-items:center; }
+.notif { background:var(--win-bg); border:1px solid var(--cyan); padding:10px 20px; min-width:260px; font-size:12px; color:var(--text); box-shadow:var(--glow); animation:dropIn 0.3s ease; text-align:center; }
+.notif.danger { border-color:var(--red); box-shadow:0 0 16px rgba(255,34,85,0.4); }
+.notif.success { border-color:var(--green); box-shadow:0 0 16px rgba(0,255,136,0.3); }
+.notif.purple { border-color:var(--purple); box-shadow:var(--glow-purple); }
+.notif-title { font-family:'Orbitron',sans-serif; font-size:9px; letter-spacing:3px; margin-bottom:4px; color:var(--cyan); }
+.notif.danger .notif-title { color:var(--red); }
+.notif.success .notif-title { color:var(--green); }
+.notif.purple .notif-title { color:var(--purple); }
+@keyframes dropIn { from{transform:translateY(-20px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+/* BOOT */
+#boot-screen { position:fixed; inset:0; background:#000; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:99999; font-family:'VT323',monospace; }
+#boot-logo { font-family:'Orbitron',sans-serif; font-size:11px; letter-spacing:8px; color:var(--cyan); margin-bottom:8px; text-shadow:var(--glow-strong); }
+#boot-subtitle { font-size:32px; color:var(--purple); text-shadow:var(--glow-purple); margin-bottom:24px; }
+#boot-text { font-size:15px; color:var(--cyan-dim); width:500px; line-height:1.9; }
+#boot-prog-wrap { width:400px; height:3px; background:#001a20; margin-top:20px; }
+#boot-prog { height:100%; background:var(--cyan); box-shadow:var(--glow); width:0%; transition:width 0.08s; }
+
+/* WIN/LOSE SCREENS */
+.end-screen { position:fixed; inset:0; background:rgba(0,0,0,0.96); z-index:99990; display:none; flex-direction:column; align-items:center; justify-content:center; font-family:'VT323',monospace; text-align:center; }
+.end-screen.visible { display:flex; }
+
+/* DECISION POPUP */
+.decision-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:10000; display:flex; align-items:center; justify-content:center; }
+.decision-box {
+  background:var(--win-bg); border:1px solid var(--cyan);
+  box-shadow:var(--glow-strong); padding:28px 32px;
+  min-width:380px; max-width:480px; text-align:center;
+}
+.decision-box h2 { font-family:'Orbitron',sans-serif; font-size:12px; letter-spacing:3px; color:var(--cyan); margin-bottom:8px; }
+.decision-box .dec-context { color:var(--text-dim); font-size:12px; line-height:1.7; margin-bottom:20px; }
+.decision-box .dec-timer { font-family:'VT323',monospace; font-size:36px; color:var(--red); margin-bottom:16px; }
+.dec-options { display:flex; flex-direction:column; gap:10px; }
+.dec-opt { padding:10px 16px; cursor:pointer; font-size:13px; transition:all 0.15s; border:1px solid; font-family:'Inconsolata',monospace; text-align:left; }
+.dec-opt.trust-opt { border-color:var(--green); color:var(--green); background:rgba(0,255,136,0.05); }
+.dec-opt.trust-opt:hover { background:rgba(0,255,136,0.15); }
+.dec-opt.betray-opt { border-color:var(--red); color:var(--red); background:rgba(255,34,85,0.05); }
+.dec-opt.betray-opt:hover { background:rgba(255,34,85,0.15); }
+.dec-opt.neutral-opt { border-color:var(--cyan-dim); color:var(--text-dim); }
+.dec-opt.neutral-opt:hover { border-color:var(--cyan); color:var(--text); background:rgba(0,229,255,0.08); }
+
+/* BUTTON */
+.btn { background:transparent; border:1px solid var(--cyan); color:var(--text); font-family:'Inconsolata',monospace; font-size:12px; padding:6px 18px; cursor:pointer; transition:all 0.15s; }
+.btn:hover { background:var(--cyan); color:var(--bg); }
+</style>
+</head>
+<body>
+
+<div id="scanlines"></div>
+<div id="vignette"></div>
+
+<!-- BOOT -->
+<div id="boot-screen">
+  <div id="boot-logo">■ HACK OS v2.4</div>
+  <div id="boot-subtitle">// OSA 3: KAKSOISAGENTTI //</div>
+  <div id="boot-text"></div>
+  <div id="boot-prog-wrap"><div id="boot-prog"></div></div>
+</div>
+
+<!-- DESKTOP -->
+<div id="desktop"></div>
+
+<!-- TASKBAR -->
+<div id="taskbar">
+  <button id="start-btn" onclick="toggleStart3()">▶ CIPHER OS</button>
+  <div class="taskbar-sep"></div>
+  <div id="taskbar-wins"></div>
+  <div id="taskbar-right">
+    <div id="trust-bar-wrap">
+      <span class="trust-label">LUOTTAMUS:</span>
+      <div class="trust-track"><div class="trust-fill" id="trust-fill" style="width:50%"></div></div>
+      <span id="trust-val">50%</span>
+    </div>
+    <span id="clock">00:00</span>
+  </div>
+</div>
+
+<!-- NOTIFICATIONS -->
+<div id="notifications"></div>
+
+<!-- WIN SCREEN (good ending) -->
+<div class="end-screen" id="win-screen">
+  <div style="font-size:64px;color:var(--green);text-shadow:0 0 40px var(--green);margin-bottom:20px;">✓ OIKEA PUOLI VALITTU</div>
+  <div style="font-size:20px;color:var(--text-dim);margin-bottom:16px;line-height:2;">
+    Paljastit kaksoisagentin.<br>Operaatiokeskus on turvassa.<br>SHADOW oli puolellasi koko ajan.
+  </div>
+  <div style="color:var(--cyan);font-size:16px;margin-bottom:30px;">Luottamuspisteet: <span id="final-trust"></span>/100</div>
+  <button class="btn" style="font-size:16px;padding:10px 36px;" onclick="location.reload()">↺ PELAA UUDELLEEN</button>
+</div>
+
+<!-- BAD ENDING -->
+<div class="end-screen" id="bad-screen">
+  <div style="font-size:64px;color:var(--red);text-shadow:0 0 40px var(--red);margin-bottom:20px;">✗ PETIT VÄÄRÄÄ</div>
+  <div style="font-size:20px;color:var(--text-dim);margin-bottom:16px;line-height:2;">
+    Luotit väärään henkilöön.<br>Kaksoisagentti pakeni varoituksesi ansiosta.<br>Operaatio epäonnistui.
+  </div>
+  <div style="color:var(--red);font-size:16px;margin-bottom:30px;">Tutki todisteet tarkemmin ennen päätöstä.</div>
+  <button class="btn" style="font-size:16px;padding:10px 36px;border-color:var(--red);" onclick="location.reload()">↺ YRITÄ UUDELLEEN</button>
+</div>
+
+<script>
+// ===========================
+// GAME STATE
+// ===========================
+const S = {
+  windows:[], nextZ:10, nextId:0,
+  dragging:null, resizing:null, dragOff:{x:0,y:0},
+  trust: 50,
+  objectives:{
+    readBriefing: false,
+    contactViktor: false,
+    contactLena: false,
+    studyEvidence: false,
+    checkMap: false,
+    makeDecision: false,
+    correctVerdict: false,
+  },
+  calls:{
+    viktor: { done:false, stage:0 },
+    lena:   { done:false, stage:0 },
+    shadow: { done:false, stage:0 },
+  },
+  evidenceStudied: 0,
+  verdictMade: false,
+  gameOver: false,
+  // The traitor is VIKTOR — player discovers this through evidence
+  traitor: 'viktor',
+};
+
+// ===========================
+// STORY DATA
+// ===========================
+const BRIEFING = `KAKSOISAGENTTI — OPERAATIOKOODI: CIPHER
+=========================================
+Operatiivi,
+
+Nova Corp ja GHOST on neutraloitu.
+Mutta sisällämme on mätänemistä.
+
+Tiedustelupalvelumme on vuotanut tietoja
+viholliselle 6 kuukauden ajan.
+Kaksoisagentti on yksi kahdesta henkilöstä:
+
+• VIKTOR CHAIN — Veteran-analyytikko, 12v
+• LENA VOSS — Kyberturvallisuusasiantuntija, 3v
+
+Sinun tehtäväsi: Selvitä kumpi on pettäjä.
+
+Välineet:
+- Puhelin: soita molemmille, kysy kysymyksiä
+- Kaupunkikartta: seuraa liikkumista
+- Todistuslauta: analysoi faktat
+
+VAROITUS: Väärä syytös tappaa uran.
+Oikea syytös pelastaa operaation.
+
+Luota faktahin. Älä tunteisiin.
+— Operaatiokeskus`;
+
+const AGENTS = {
+  viktor: {
+    name: 'Viktor Chain', emoji: '👨‍💼',
+    title: 'Veteran-analyytikko',
+    trustLevel: 'unknown',
+    status: 'Tavoitettavissa',
+    bio: '12 vuotta palveluksessa. Tunnettu tarkkuudestaan. Viime aikoina etäinen.',
+  },
+  lena: {
+    name: 'Lena Voss', emoji: '👩‍💻',
+    title: 'Kyberturvallisuusasiantuntija',
+    trustLevel: 'unknown',
+    status: 'Tavoitettavissa',
+    bio: '3 vuotta palveluksessa. Loistava suoritus. Erittäin motivoitunut.',
+  },
+  shadow: {
+    name: 'SHADOW', emoji: '🕵️',
+    title: 'Kenttäkontakti',
+    trustLevel: 'high',
+    status: 'Salattu yhteys',
+    bio: 'Luotettava kontakti aiemmilta operaatioilta. Hänellä on lisätietoja.',
+  },
+};
+
+// Viktor is the traitor — call dialogues reflect this subtly
+const CALL_SCRIPTS = {
+  viktor: [
+    {
+      intro: 'Viktor vastaa...',
+      lines: [
+        { speaker:'Viktor', text:'Operatiivi. Odotinkin soittoasi. Tämä tilanne on... huolestuttava.' },
+        { speaker:'Viktor', text:'Olen analysoinut vuodot. Kaikki viittaa Lenaan. Hän sai järjestelmäpääsyn juuri ennen ensimmäistä vuotoa.' },
+      ],
+      choices: [
+        { text:'"Mitä tiedät Lena Vossista?"', type:'neutral', effect:0, next:'viktor_q1' },
+        { text:'"Missä olit viime tiistaina klo 23?"', type:'neutral', effect:0, next:'viktor_q2' },
+        { text:'"Miksi epäilet Lenaa?"', type:'neutral', effect:0, next:'viktor_q3' },
+      ]
+    },
+    {
+      id:'viktor_q1',
+      lines:[
+        { speaker:'Viktor', text:'Lena? Hän on uusi. Ei tunne protokollia. Pääsi arkistoihin nopeammin kuin kukaan muulloin.' },
+        { speaker:'Viktor', text:'Minulla on todisteita. Lähetän sinut sinulle... hetki...' },
+        { speaker:'Viktor', text:'Hm. Tiedosto on korruptoitunut. Haittaohjelman sabotoima.' },
+      ],
+      choices:[
+        { text:'"Onko sinulla tallennuksia?"', type:'neutral', effect:0, next:'viktor_q4' },
+        { text:'"Selitä tarkemmin."', type:'neutral', effect:0, next:'viktor_q4' },
+      ]
+    },
+    {
+      id:'viktor_q2',
+      lines:[
+        { speaker:'Viktor', text:'Tiistaina? Olin toimistolla. Yöllinen analyysiistunto. Voit tarkistaa kulkutiedot.' },
+        { speaker:'Viktor', text:'... no, kulkukorttini oli unohtanut kotiin. Kävin taksioven kautta.' },
+        { speaker:'Viktor', text:'Tavallinen asia. Ei pitäisi olla ongelma.' },
+      ],
+      choices:[
+        { text:'"Kiitos, jatkan tutkintaa."', type:'neutral', effect:0, next:'viktor_end' },
+      ]
+    },
+    {
+      id:'viktor_q3',
+      lines:[
+        { speaker:'Viktor', text:'Kokemus. Tiedän miltä vuodot näyttävät. Lena sopii profiiliin täydellisesti.' },
+        { speaker:'Viktor', text:'Nuori, kunnianhimoinen, taloudellisesti epävakaa. Klassinen rekrytointikohde.' },
+      ],
+      choices:[
+        { text:'"Ymmärrän. Pidän sen mielessä."', type:'neutral', effect:0, next:'viktor_end' },
+      ]
+    },
+    {
+      id:'viktor_q4',
+      lines:[
+        { speaker:'Viktor', text:'Tallennukset ovat osittain poistettu. Jonkun sisäpuolen ihmisen täytyi tehdä se.' },
+        { speaker:'Viktor', text:'Lena on ainoa jolla oli pääsy sen yönä.' },
+      ],
+      choices:[
+        { text:'"Selvä. Jatkan tutkintaa."', type:'neutral', effect:0, next:'viktor_end' },
+      ]
+    },
+    {
+      id:'viktor_end',
+      lines:[
+        { speaker:'Viktor', text:'Toimi nopeasti, operatiivi. Mitä pidempään vuoto jatkuu, sitä vakavammat seuraukset.' },
+        { speaker:'Viktor', text:'Luotan sinuun. Tee oikea päätös.' },
+      ],
+      choices:[
+        { text:'[Lopeta puhelu]', type:'end', effect:0, next:null },
+      ]
+    },
+  ],
+
+  lena: [
+    {
+      intro: 'Lena vastaa epäileväisesti...',
+      lines:[
+        { speaker:'Lena', text:'Operatiivi? Olen iloinen että soitat. Minun täytyy kertoa jotain.' },
+        { speaker:'Lena', text:'Viktor on seurannut minua. Huomasin sen viikko sitten. Hän on jatkuvasti toimistolla yöllä.' },
+      ],
+      choices:[
+        { text:'"Kerro lisää Viktorista."', type:'neutral', effect:0, next:'lena_q1' },
+        { text:'"Mitä teit viime tiistaina?"', type:'neutral', effect:0, next:'lena_q2' },
+        { text:'"Miksi en voi luottaa sinuun?"', type:'neutral', effect:0, next:'lena_q3' },
+      ]
+    },
+    {
+      id:'lena_q1',
+      lines:[
+        { speaker:'Lena', text:'Viktor on ollut täällä 12 vuotta. Liian pitkään. Järjestelmä on hänen. Hän tietää kaiken.' },
+        { speaker:'Lena', text:'Löysin hänen nimellä rekisteröidyn salatun kanavan. Dataa on siirretty ulkopuoliselle serverille.' },
+        { speaker:'Lena', text:'Kanavan IP viittaa Itä-Eurooppaan. Aivan kuten tiedustelupalvelun epäilykset ovat osoittaneet.' },
+      ],
+      choices:[
+        { text:'"Onko sinulla todisteita?"', type:'neutral', effect:0, next:'lena_q4' },
+        { text:'"Se on vakava syytös."', type:'neutral', effect:0, next:'lena_q4' },
+      ]
+    },
+    {
+      id:'lena_q2',
+      lines:[
+        { speaker:'Lena', text:'Tiistai? Olin kotona. Sairas. Lääkärissä klo 21. Minulla on kuitti.' },
+        { speaker:'Lena', text:'Viktor sen sijaan oli toimistolla koko yön. Ilman kulkukorttia. Miten se on mahdollista?' },
+      ],
+      choices:[
+        { text:'"Hyvä havainto."', type:'neutral', effect:0, next:'lena_end' },
+      ]
+    },
+    {
+      id:'lena_q3',
+      lines:[
+        { speaker:'Lena', text:'Et voi... En ymmärrä. Olen antanut kaiken tälle organisaatiolle.' },
+        { speaker:'Lena', text:'Jos epäilet minua, tarkista tietokoneet. Minulla ei ole mitään piilettavaa.' },
+        { speaker:'Lena', text:'Mutta Viktor? Tarkista hänen ulkomaan tilit. Pyydä tiedustelupalvelua.' },
+      ],
+      choices:[
+        { text:'"Teen niin."', type:'neutral', effect:0, next:'lena_end' },
+      ]
+    },
+    {
+      id:'lena_q4',
+      lines:[
+        { speaker:'Lena', text:'Kyllä. Lähetän sinulle tiedoston. Se on salattu — avain on: CIPHER3.' },
+        { speaker:'Lena', text:'Ole varovainen. Jos Viktor huomaa että tiedät, hän voi hävittää todisteet.' },
+      ],
+      choices:[
+        { text:'"Ymmärrän. Pidän sinut ajan tasalla."', type:'neutral', effect:0, next:'lena_end' },
+      ]
+    },
+    {
+      id:'lena_end',
+      lines:[
+        { speaker:'Lena', text:'Operatiivi... tee oikea päätös. Paljon on vaakalaudalla.' },
+        { speaker:'Lena', text:'Katso todisteita. Faktat eivät valehtele.' },
+      ],
+      choices:[
+        { text:'[Lopeta puhelu]', type:'end', effect:0, next:null },
+      ]
+    },
+  ],
+
+  shadow: [
+    {
+      intro: 'SHADOW vastaa salatulta kanavalta...',
+      lines:[
+        { speaker:'SHADOW', text:'Operatiivi. Minulla on tietoa jota et löydä muualta.' },
+        { speaker:'SHADOW', text:'Olen seurannut molempia kolme kuukautta. Vuodot alkavat aina saman henkilön työvuorosta.' },
+      ],
+      choices:[
+        { text:'"Kenen vuorosta?"', type:'neutral', effect:0, next:'shadow_q1' },
+        { text:'"Miten tiedät tämän?"', type:'neutral', effect:0, next:'shadow_q2' },
+      ]
+    },
+    {
+      id:'shadow_q1',
+      lines:[
+        { speaker:'SHADOW', text:'Katso karttaa. Vantaan solmu. Tiistai-iltaisin. Aina sama auto.' },
+        { speaker:'SHADOW', text:'Rekisterinumero: FIN-7734-VK. Katso kenen se on.' },
+        { speaker:'SHADOW', text:'VK. Viktor Kjell. Hänen toinen sukunimensä jota ei käytetä virallisesti.' },
+      ],
+      choices:[
+        { text:'"Viktor Chain on Viktor Kjell?"', type:'neutral', effect:0, next:'shadow_confirm' },
+      ]
+    },
+    {
+      id:'shadow_q2',
+      lines:[
+        { speaker:'SHADOW', text:'Olen seurannut tätä paljon pidempään kuin luuletkaan.' },
+        { speaker:'SHADOW', text:'Kerron vain mitä tiedän. Katso todisteet itse. Älä luota pelkästään minuun.' },
+        { speaker:'SHADOW', text:'Rekisterinumero: FIN-7734-VK. Vantaan solmu. Tiistai-illat.' },
+      ],
+      choices:[
+        { text:'"Selvitän sen."', type:'neutral', effect:0, next:'shadow_confirm' },
+      ]
+    },
+    {
+      id:'shadow_confirm',
+      lines:[
+        { speaker:'SHADOW', text:'Täsmälleen. Hän on muuttanut identiteettiään kerran aiemmin. Tiedät mitä se tarkoittaa.' },
+        { speaker:'SHADOW', text:'Todistuslauta näyttää loput. Luota faktahin, ei puheisiin.' },
+        { speaker:'SHADOW', text:'Ja operatiivi — toimi nopeasti. Viktorilla on poistumiset suunniteltuna.' },
+      ],
+      choices:[
+        { text:'[Lopeta puhelu]', type:'end', effect:5, next:null },
+      ]
+    },
+  ],
+};
+
+const EVIDENCE = [
+  {
+    id:'e1', title:'KULKUKORTTILOKI', category:'tekniikka',
+    text:'Tiistai 23:14 — Viktor Chain: sisäänkirjaus ilman kulkukorttia (takaovi). Poikkeuksellinen. Kamera pois päältä 23:11–23:47.',
+    verdict:'betray', verdictText:'Viktor oli toimistolla ilman virallista kirjausta.',
+    revealed:false, suspicious:true,
+  },
+  {
+    id:'e2', title:'DATANSIIRROT', category:'tekniikka',
+    text:'6kk ajalta: 47 salattua siirtoa tuntemattomaan IP:hen. Ajankohta: tiistai-illat 23:00–01:00. Käyttäjätunnus: CHAIN-V.',
+    verdict:'betray', verdictText:'Siirrot tapahtuvat Viktorin nimellä.',
+    revealed:false, suspicious:true,
+  },
+  {
+    id:'e3', title:'LENA VOSS — LÄÄKÄRITODISTUS', category:'henkilö',
+    text:'Tiistai 21:15: Lena Voss, lääkärikäynti. Diagnoosi: influenssa. Todistus päivätty ja allekirjoitettu. Yhteensopiva sijaintitietojen kanssa.',
+    verdict:'trust', verdictText:'Lena oli lääkärissä — ei voinut olla toimistolla.',
+    revealed:false, suspicious:false,
+  },
+  {
+    id:'e4', title:'REKISTERINUMERO FIN-7734-VK', category:'kenttä',
+    text:'Auto havaittu Vantaan tiedustelusolmun lähellä tiistaisin. Omistaja: Viktor Kjell — Viktorin toinen nimi. Rekisteröity viisi vuotta sitten.',
+    verdict:'betray', verdictText:'Viktor on käynyt tiedonsiirtopisteessä säännöllisesti.',
+    revealed:false, suspicious:true,
+  },
+  {
+    id:'e5', title:'LENA — JÄRJESTELMÄPÄÄSY', category:'tekniikka',
+    text:'Lena Voss sai arkistopääsyn 3kk sitten. Pääsy on normaalikäytäntö uusille analyytikkoille. Tarkistettu HR:n toimesta.',
+    verdict:'trust', verdictText:'Lenalla oli pääsy normaalin prosessin kautta — ei poikkeuksellista.',
+    revealed:false, suspicious:false,
+  },
+  {
+    id:'e6', title:'VIKTOR — PANKKITILI ULKOMAILLA', category:'talous',
+    text:'Tiedustelupalvelu löysi Viktor Chainille rekisteröidyn tilin Sveitsissä. Avattu 7kk sitten. Siirrot vastaavat vuotojen aikataulua.',
+    verdict:'betray', verdictText:'Ulkomainen tili avattiin juuri ennen ensimmäisiä vuotoja.',
+    revealed:false, suspicious:true,
+  },
+];
+
+// ===========================
+// BOOT
+// ===========================
+const bootMsgs3 = [
+  'CIPHER OS v2.4 käynnistyy...',
+  'Biometriset tiedot: VAHVISTETTU',
+  'Salattu kanava: MUODOSTETAAN...',
+  'Operaatio CIPHER: AKTIIVINEN',
+  'Agenttitiedot ladataan...',
+  'Kaksoisagentti-protokolla: KÄYNNISSÄ',
+  'Varoitus: Sisäinen uhka havaittu',
+  'Luottamusmoduuli: ONLINE',
+  '> Tunnista pettäjä. Toimi.',
+];
+
+async function boot3() {
+  const bt = document.getElementById('boot-text');
+  const bp = document.getElementById('boot-prog');
+  for (let i=0; i<bootMsgs3.length; i++) {
+    await sleep(220+Math.random()*160);
+    const d = document.createElement('div');
+    d.textContent = bootMsgs3[i];
+    if (bootMsgs3[i].includes('Varoitus') || bootMsgs3[i].includes('uhka')) d.style.color = '#ff2255';
+    if (bootMsgs3[i].includes('VAHVISTETTU') || bootMsgs3[i].includes('ONLINE')) d.style.color = '#00ff88';
+    bt.appendChild(d);
+    bp.style.width = ((i+1)/bootMsgs3.length*100)+'%';
+  }
+  await sleep(600);
+  document.getElementById('boot-screen').style.transition = 'opacity 0.8s';
+  document.getElementById('boot-screen').style.opacity = '0';
+  await sleep(800);
+  document.getElementById('boot-screen').style.display = 'none';
+  initDesktop3();
+  await sleep(800);
+  showNotif3('OPERAATIO CIPHER', 'Tunnista kaksoisagentti. Soita kontakteille.', 'default');
+}
+
+function sleep(ms) { return new Promise(r=>setTimeout(r,ms)); }
+
+// ===========================
+// DESKTOP
+// ===========================
+function initDesktop3() {
+  const desktop = document.getElementById('desktop');
+
+  const icons = [
+    { label:'Terminal', glyph:'⬛', x:20, y:46, action:openTerminal3 },
+    { label:'Puhelin', glyph:'📱', x:20, y:148, action:openPhone, badge:'3' },
+    { label:'Kaupunkikartta', glyph:'🗺', x:20, y:250, action:openMap3 },
+    { label:'Todistuslauta', glyph:'📋', x:20, y:352, action:openEvidence },
+    { label:'Tuomio', glyph:'⚖', x:20, y:454, action:openVerdict },
+  ];
+
+  icons.forEach(ic => {
+    const el = document.createElement('div');
+    el.className = 'desktop-icon';
+    el.style.left = ic.x+'px'; el.style.top = ic.y+'px';
+    el.innerHTML = `<span class="icon-glyph">${ic.glyph}</span><span class="icon-label">${ic.label}</span>`;
+    if (ic.badge) el.innerHTML += `<div class="badge">${ic.badge}</div>`;
+    el.ondblclick = ic.action;
+    desktop.appendChild(el);
+  });
+
+  const pp = document.createElement('div');
+  pp.id = 'progress-panel';
+  pp.innerHTML = `<h4>⬡ TAVOITTEET</h4><div id="obj-list"></div>`;
+  desktop.appendChild(pp);
+
+  updateObjs3();
+  updateTrust();
+  updateClock3();
+  setInterval(updateClock3, 1000);
+  S.objectives.readBriefing = true;
+  updateObjs3();
+}
+
+function updateObjs3() {
+  const defs = [
+    { key:'readBriefing', text:'Lue toimeksianto' },
+    { key:'contactViktor', text:'Soita Viktorille' },
+    { key:'contactLena', text:'Soita Lenalle' },
+    { key:'studyEvidence', text:'Tutki todisteet (4+)' },
+    { key:'checkMap', text:'Tarkista kaupunkikartta' },
+    { key:'makeDecision', text:'Tee tuomio' },
+    { key:'correctVerdict', text:'Oikea tuomio' },
+  ];
+  const list = document.getElementById('obj-list');
+  if (!list) return;
+  list.innerHTML = '';
+  defs.forEach(d => {
+    const done = S.objectives[d.key];
+    const div = document.createElement('div');
+    div.className = 'obj-item';
+    div.innerHTML = `<span class="${done?'obj-check':'obj-pending'}">${done?'✓':'○'}</span>
+      <span class="obj-text ${done?'done':'active'}">${d.text}</span>`;
+    list.appendChild(div);
+  });
+}
+
+function updateTrust() {
+  S.trust = Math.max(0, Math.min(100, S.trust));
+  document.getElementById('trust-fill').style.width = S.trust+'%';
+  document.getElementById('trust-fill').style.background =
+    S.trust > 60 ? 'var(--green)' : S.trust > 30 ? 'var(--amber)' : 'var(--red)';
+  document.getElementById('trust-val').textContent = Math.round(S.trust)+'%';
+}
+
+function updateClock3() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+}
+
+// ===========================
+// WINDOW SYSTEM
+// ===========================
+function createWin3(title, w, h, x, y) {
+  const id = ++S.nextId, z = ++S.nextZ;
+  const win = document.createElement('div');
+  win.className = 'window focused';
+  win.id = 'win-'+id;
+  win.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;z-index:${z};`;
+  win.innerHTML = `
+    <div class="titlebar" id="tb-${id}">
+      <div class="titlebar-dots">
+        <div class="dot dot-close" onclick="closeWin3(${id})"></div>
+        <div class="dot dot-min" onclick="minWin3(${id})"></div>
+        <div class="dot dot-max"></div>
+      </div>
+      <div class="titlebar-title">${title}</div>
+    </div>
+    <div class="win-content" id="wc-${id}"></div>
+    <div class="resize-handle" id="rh-${id}"></div>
+  `;
+  document.getElementById('desktop').appendChild(win);
+  S.windows.push({ id, title, minimized:false });
+  focusWin3(id);
+  updateTaskbar3();
+  const tb = document.getElementById('tb-'+id);
+  const rh = document.getElementById('rh-'+id);
+  tb.addEventListener('mousedown', e => {
+    if (e.target.classList.contains('dot')) return;
+    focusWin3(id); S.dragging = id;
+    S.dragOff = { x:e.clientX-win.offsetLeft, y:e.clientY-win.offsetTop }; e.preventDefault();
+  });
+  rh.addEventListener('mousedown', e => {
+    S.resizing = { id, sx:e.clientX, sy:e.clientY, sw:win.offsetWidth, sh:win.offsetHeight }; e.preventDefault();
+  });
+  win.addEventListener('mousedown', () => focusWin3(id));
+  return id;
+}
+
+document.addEventListener('mousemove', e => {
+  if (S.dragging !== null) {
+    const w = document.getElementById('win-'+S.dragging);
+    if (w) {
+      w.style.left = Math.max(0, Math.min(e.clientX-S.dragOff.x, window.innerWidth-w.offsetWidth))+'px';
+      w.style.top = Math.max(0, Math.min(e.clientY-S.dragOff.y, window.innerHeight-80))+'px';
+    }
+  }
+  if (S.resizing) {
+    const { id, sx, sy, sw, sh } = S.resizing;
+    const w = document.getElementById('win-'+id);
+    if (w) { w.style.width = Math.max(300,sw+e.clientX-sx)+'px'; w.style.height = Math.max(200,sh+e.clientY-sy)+'px'; }
+  }
+});
+document.addEventListener('mouseup', () => { S.dragging = null; S.resizing = null; });
+
+function focusWin3(id) {
+  document.querySelectorAll('.window').forEach(w => w.classList.remove('focused'));
+  const w = document.getElementById('win-'+id);
+  if (w) { w.classList.add('focused'); w.style.zIndex = ++S.nextZ; }
+  updateTaskbar3();
+}
+function closeWin3(id) {
+  const w = document.getElementById('win-'+id);
+  if (w) w.remove();
+  S.windows = S.windows.filter(w=>w.id!==id);
+  updateTaskbar3();
+}
+function minWin3(id) {
+  const w = document.getElementById('win-'+id), wi = S.windows.find(w=>w.id===id);
+  if (w && wi) { wi.minimized = !wi.minimized; w.style.display = wi.minimized?'none':'flex'; updateTaskbar3(); }
+}
+function updateTaskbar3() {
+  const bar = document.getElementById('taskbar-wins');
+  bar.innerHTML = '';
+  S.windows.forEach(w => {
+    const btn = document.createElement('div');
+    btn.className = 'taskbar-win'+(!w.minimized?' active':'');
+    btn.textContent = w.title; btn.onclick = () => minWin3(w.id);
+    bar.appendChild(btn);
+  });
+}
+
+// ===========================
+// TERMINAL
+// ===========================
+function openTerminal3() {
+  const id = createWin3('TERMINAL', 560, 380, 100, 60);
+  const wc = document.getElementById('wc-'+id);
+  const out = document.createElement('div'); out.className='terminal-output'; out.id='to-'+id;
+  const ir = document.createElement('div'); ir.className='terminal-input-row';
+  ir.innerHTML=`<span class="terminal-prompt">cipher@os:~$</span><input class="terminal-input" id="ti-${id}" autocomplete="off" spellcheck="false">`;
+  wc.appendChild(out); wc.appendChild(ir);
+  const inp = document.getElementById('ti-'+id);
+  const ts = { history:[], histIdx:-1, cwd:'C:/' };
+
+  tp3(id,'header','╔═════════════════════════════════════╗');
+  tp3(id,'header','║   CIPHER OS — KAKSOISAGENTTI        ║');
+  tp3(id,'header','╚═════════════════════════════════════╝');
+  tp3(id,'dim','Kirjoita "help" komentolistalle.');
+  tp3(id,'dim','');
+
+  inp.addEventListener('keydown', e => {
+    if (e.key==='Enter') {
+      const cmd = inp.value.trim(); if (!cmd) return;
+      ts.history.unshift(cmd); ts.histIdx=-1;
+      tp3(id,'cmd','> '+cmd); inp.value='';
+      handleCmd3(id, cmd, ts); playC();
+    } else if (e.key==='ArrowUp') { ts.histIdx=Math.min(ts.histIdx+1,ts.history.length-1); inp.value=ts.history[ts.histIdx]||''; }
+    else if (e.key==='ArrowDown') { ts.histIdx=Math.max(ts.histIdx-1,-1); inp.value=ts.histIdx>=0?ts.history[ts.histIdx]:''; }
+  });
+  inp.focus();
+}
+
+function tp3(id, cls, text) {
+  const out = document.getElementById('to-'+id); if (!out) return;
+  const l = document.createElement('div'); l.className='term-line '+cls; l.textContent=text;
+  out.appendChild(l); out.scrollTop = out.scrollHeight;
+}
+
+function handleCmd3(wid, full, ts) {
+  const parts = full.trim().split(/\s+/);
+  const cmd = parts[0].toLowerCase(), args = parts.slice(1);
+  switch(cmd) {
+    case 'help':
+      tp3(wid,'info','┌─ KOMENNOT ──────────────────────────────┐');
+      tp3(wid,'info','│ profile [nimi]  - näytä agentin profiili│');
+      tp3(wid,'info','│ trust [nimi]    - tarkasta luottamustaso│');
+      tp3(wid,'info','│ search [termi]  - etsi tietokannasta    │');
+      tp3(wid,'info','│ trace [rek.num] - jäljitä rekisteri     │');
+      tp3(wid,'info','│ log [päivä]     - lue järjestelmäloki   │');
+      tp3(wid,'info','│ decrypt [koodi] - pura salattu tiedosto │');
+      tp3(wid,'info','│ status          - tilannekatsaus        │');
+      tp3(wid,'info','│ clear           - tyhjennä              │');
+      tp3(wid,'info','└─────────────────────────────────────────┘');
+      break;
+    case 'profile':
+      if (!args[0]) { tp3(wid,'err','Käyttö: profile [viktor|lena|shadow]'); break; }
+      const n = args[0].toLowerCase();
+      if (n==='viktor' || n==='victor') {
+        tp3(wid,'agent','═══ VIKTOR CHAIN — PROFIILI ═══');
+        tp3(wid,'dim','Nimi: Viktor Chain (myös: Viktor Kjell)');
+        tp3(wid,'dim','Palvelus: 12 vuotta'); tp3(wid,'dim','Erikoisala: Signaali-analyysi');
+        tp3(wid,'warn','HUOMIO: Kaksi sukunimeä rekistereissä.');
+        tp3(wid,'warn','Ulkomainen tili: Sveitsi — avattu 7kk sitten.');
+      } else if (n==='lena') {
+        tp3(wid,'agent','═══ LENA VOSS — PROFIILI ═══');
+        tp3(wid,'dim','Nimi: Lena Voss'); tp3(wid,'dim','Palvelus: 3 vuotta');
+        tp3(wid,'dim','Erikoisala: Kyberturvallisuus');
+        tp3(wid,'success','Lääkäritodistus tiistailta: VAHVISTETTU');
+        tp3(wid,'success','Kulkukorttiloki: NORMAALI');
+      } else if (n==='shadow') {
+        tp3(wid,'agent','═══ SHADOW — PROFIILI ═══');
+        tp3(wid,'dim','Identiteetti: SALATTU'); tp3(wid,'success','Luotettavuus: KORKEA (aiemmat operaatiot)');
+      } else tp3(wid,'err','Tuntematon henkilö: '+args[0]);
+      break;
+    case 'trace':
+      if (!args[0]) { tp3(wid,'err','Käyttö: trace [rekisterinumero]'); break; }
+      if (args[0].toUpperCase()==='FIN-7734-VK') {
+        tp3(wid,'info','Jäljitetään: FIN-7734-VK...');
+        setTimeout(() => {
+          tp3(wid,'warn','Omistaja: Viktor Kjell (myös tunnettu: Viktor Chain)');
+          tp3(wid,'warn','Auto havaittu: Vantaan tiedustelusolmu — 12 tiistai-iltaa');
+          tp3(wid,'err','KRIITTINEN: Tämä on tiedonsiirtopiste. Klassinen agenttitoiminta.');
+          S.trust += 5; updateTrust();
+        }, 1200);
+      } else tp3(wid,'err','Rekisteriä ei löydy: '+args[0]+'. Kokeile: FIN-7734-VK');
+      break;
+    case 'search':
+      const term = args.join(' ').toLowerCase();
+      if (!term) { tp3(wid,'err','Käyttö: search [hakutermi]'); break; }
+      tp3(wid,'info','Etsitään: "'+term+'"...');
+      setTimeout(() => {
+        if (term.includes('viktor') || term.includes('chain')) {
+          tp3(wid,'dim','Viktor Chain: 847 osumaa'); tp3(wid,'warn','• Sveitsiläinen tili: LÖYDETTY'); tp3(wid,'warn','• Kulkupoikkeamat: 12 kertaa');
+        } else if (term.includes('lena') || term.includes('voss')) {
+          tp3(wid,'dim','Lena Voss: 234 osumaa'); tp3(wid,'success','• Lääkäritodistus: VAHVISTETTU'); tp3(wid,'success','• Kulkukorttihistoria: PUHDAS');
+        } else if (term.includes('sveit') || term.includes('swiss') || term.includes('tili')) {
+          tp3(wid,'warn','Sveitsiläinen tili: Viktor Kjell / Chain'); tp3(wid,'warn','Avattu: 7 kuukautta sitten'); tp3(wid,'warn','Siirrot: 47 kertaa — vastaa vuotojen aikataulua');
+        } else tp3(wid,'dim','Ei osumia haulle: "'+term+'"');
+      }, 800);
+      break;
+    case 'log':
+      tp3(wid,'info','=== JÄRJESTELMÄLOKI ===');
+      tp3(wid,'dim','Ti 23:11 — Kamera C7 pois päältä'); tp3(wid,'warn','Ti 23:14 — Viktor Chain: kirjaus ilman kulkukorttia'); tp3(wid,'dim','Ti 23:47 — Kamera C7 takaisin'); tp3(wid,'warn','Ti 23:52 — Datasiirto: CIPHER-käyttäjä → ulkoinen IP');
+      break;
+    case 'decrypt':
+      if (args[0]==='CIPHER3') {
+        tp3(wid,'success','Salattu tiedosto (Lena) purettu:');
+        tp3(wid,'dim','"Salattu kanava: käyttäjätunnus CHAIN-V"');
+        tp3(wid,'dim','"IP: 185.220.101.12 — Itä-Eurooppa"');
+        tp3(wid,'dim','"Yhteyspisteet: 12 tiistai-iltaa"'); tp3(wid,'dim','"Auto: FIN-7734-VK"');
+        tp3(wid,'warn','Kaikki viittaavat Viktoriin.');
+        S.trust += 5; updateTrust();
+      } else tp3(wid,'err','Virheellinen koodi. Pyydä koodi Lenalta.');
+      break;
+    case 'status':
+      tp3(wid,'info','=== TILANNEKATSAUS ===');
+      tp3(wid,'dim','Luottamustaso: '+Math.round(S.trust)+'%');
+      tp3(wid,'dim','Viktor-puhelut: '+(S.calls.viktor.done?'TEHTY':'TEKEMÄTTÄ'));
+      tp3(wid,'dim','Lena-puhelut: '+(S.calls.lena.done?'TEHTY':'TEKEMÄTTÄ'));
+      tp3(wid,'dim','Todisteet tutkittu: '+S.evidenceStudied+'/'+EVIDENCE.length);
+      tp3(wid,'dim','Tuomio: '+(S.verdictMade?'TEHTY':'ODOTTAA'));
+      break;
+    case 'clear': document.getElementById('to-'+wid).innerHTML=''; break;
+    default: tp3(wid,'err','Komentoa ei löydy: '+cmd+'. Kirjoita "help".');
+  }
+}
+
+// ===========================
+// PHONE
+// ===========================
+function openPhone() {
+  const id = createWin3('PUHELIN', 340, 520, 170, 40);
+  const wc = document.getElementById('wc-'+id);
+  renderContactList(wc, id);
+}
+
+function renderContactList(wc, winId) {
+  wc.innerHTML = '';
+  const shell = document.createElement('div'); shell.className='phone-shell';
+  const statusBar = document.createElement('div'); statusBar.className='phone-status-bar';
+  statusBar.innerHTML = `<span>CIPHER OS</span><span>📶 SALATTU</span>`;
+  const contacts = document.createElement('div'); contacts.className='phone-contacts';
+  contacts.innerHTML = '<div style="padding:10px 14px;font-family:Orbitron,sans-serif;font-size:9px;letter-spacing:2px;color:var(--text-dim);border-bottom:1px solid var(--cyan-dark);">KONTAKTIT</div>';
+
+  Object.entries(AGENTS).forEach(([key, agent]) => {
+    const item = document.createElement('div'); item.className='contact-item';
+    const trustCls = agent.trustLevel==='high'?'high':agent.trustLevel==='low'?'low':'unknown';
+    const trustText = agent.trustLevel==='high'?'LUOTETTU':agent.trustLevel==='low'?'EPÄILTY':'TUNTEMATON';
+    item.innerHTML = `
+      <div class="contact-avatar">${agent.emoji}</div>
+      <div class="contact-info">
+        <div class="contact-name">${agent.name}</div>
+        <div class="contact-status">${agent.title}</div>
+      </div>
+      <div class="contact-trust ${trustCls}">${trustText}</div>
+    `;
+    item.onclick = () => startCall(wc, winId, key);
+    contacts.appendChild(item);
+  });
+
+  shell.appendChild(statusBar); shell.appendChild(contacts);
+  wc.appendChild(shell);
+}
+
+function startCall(wc, winId, agentKey) {
+  const agent = AGENTS[agentKey];
+  const script = CALL_SCRIPTS[agentKey];
+  if (!script) return;
+
+  if (agentKey==='viktor') { S.objectives.contactViktor=true; S.calls.viktor.done=true; }
+  if (agentKey==='lena') { S.objectives.contactLena=true; S.calls.lena.done=true; }
+  if (agentKey==='shadow') { S.trust+=5; }
+  updateObjs3(); updateTrust();
+
+  let currentScript = script[0];
+  let msgQueue = [...currentScript.lines];
+  let choicesShown = false;
+
+  wc.innerHTML = '';
+  const shell = document.createElement('div'); shell.className='phone-shell';
+  const callScreen = document.createElement('div'); callScreen.className='call-screen';
+
+  callScreen.innerHTML = `
+    <div class="call-avatar">${agent.emoji}</div>
+    <div class="call-name">${agent.name}</div>
+    <div class="call-status" id="call-status-${winId}">📞 Yhdistetään...</div>
+    <div class="call-transcript" id="call-transcript-${winId}"></div>
+    <div class="call-choices" id="call-choices-${winId}"></div>
+    <button class="call-end-btn" onclick="renderContactList(document.getElementById('wc-${winId}'),${winId})">📵 Lopeta</button>
+  `;
+
+  shell.appendChild(callScreen);
+  wc.appendChild(shell);
+
+  const transcript = document.getElementById('call-transcript-'+winId);
+  const choicesEl = document.getElementById('call-choices-'+winId);
+  const statusEl = document.getElementById('call-status-'+winId);
+
+  addCallMsg(transcript, {type:'system', text:currentScript.intro});
+
+  async function showNextMsg() {
+    if (msgQueue.length === 0) {
+      if (!choicesShown) { showChoices(); choicesShown=true; }
+      return;
+    }
+    await sleep(900);
+    const msg = msgQueue.shift();
+    addCallMsg(transcript, {type:'them', speaker:msg.speaker, text:msg.text});
+    playC();
+    showNextMsg();
+  }
+
+  function showChoices() {
+    choicesEl.innerHTML = '';
+    currentScript.choices.forEach(ch => {
+      const btn = document.createElement('button');
+      btn.className='call-choice'+(ch.type==='trust'?' trust':ch.type==='betray'?' betray':'');
+      btn.textContent = ch.text;
+      btn.onclick = async () => {
+        choicesEl.innerHTML='';
+        if (ch.type === 'end') {
+          addCallMsg(transcript, {type:'system', text:'Puhelu päättyy.'});
+          statusEl.textContent='📵 Puhelu päättyi';
+          return;
+        }
+        addCallMsg(transcript, {type:'you', text:ch.text});
+        S.trust += ch.effect; updateTrust();
+
+        if (ch.next) {
+          const nextScript = script.find(s=>s.id===ch.next);
+          if (nextScript) {
+            currentScript = nextScript;
+            msgQueue = [...nextScript.lines];
+            choicesShown = false;
+            showNextMsg();
+          }
+        }
+      };
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  setTimeout(() => { statusEl.textContent='📞 Yhteys muodostettu'; showNextMsg(); }, 1200);
+}
+
+function addCallMsg(container, msg) {
+  const d = document.createElement('div');
+  if (msg.type==='system') { d.className='call-msg system'; d.textContent='— '+msg.text+' —'; }
+  else if (msg.type==='them') { d.className='call-msg them'; d.textContent=msg.speaker+': '+msg.text; }
+  else { d.className='call-msg you'; d.textContent='Sinä: '+msg.text; }
+  container.appendChild(d);
+  container.scrollTop = container.scrollHeight;
+}
+
+// ===========================
+// MAP
+// ===========================
+function openMap3() {
+  S.objectives.checkMap = true; updateObjs3();
+  const id = createWin3('KAUPUNKIKARTTA', 560, 420, 190, 50);
+  const wc = document.getElementById('wc-'+id);
+
+  const toolbar = document.createElement('div'); toolbar.className='map-toolbar';
+  toolbar.innerHTML = `
+    <div class="map-legend">
+      <span><span style="color:var(--cyan)">●</span> Oma sijainti</span>
+      <span><span style="color:var(--green)">●</span> Luotettu</span>
+      <span><span style="color:var(--red)">●</span> Epäilty</span>
+      <span><span style="color:var(--amber)">●</span> Tapahtumapaikka</span>
+    </div>
+    <div class="map-info">Tiistai-illan sijaintitiedot</div>
+  `;
+
+  const mapDiv = document.createElement('div'); mapDiv.className='map-container';
+  const canvas = document.createElement('canvas'); canvas.className='map-canvas';
+  mapDiv.appendChild(canvas);
+  wc.appendChild(toolbar); wc.appendChild(mapDiv);
+
+  setTimeout(() => drawMap3(canvas, id), 100);
+}
+
+function drawMap3(canvas, winId) {
+  const resize = () => {
+    canvas.width = canvas.parentElement.offsetWidth;
+    canvas.height = canvas.parentElement.offsetHeight;
+    render();
+  };
+
+  const locations = [
+    { label:'TOIMISTO\n(tiedustelupalvelu)', x:0.45, y:0.45, color:'#00e5ff', r:18 },
+    { label:'LENA — LÄÄKÄRI\n(todistettu sijainti)', x:0.25, y:0.3, color:'#00ff88', r:14 },
+    { label:'VIKTOR — TAKAOVI\n(ei kulkukorttia)', x:0.45, y:0.45, color:'#ff2255', r:10, special:true },
+    { label:'VANTAAN SOLMU\n(tiedonsiirtopiste)', x:0.75, y:0.65, color:'#ffaa00', r:16 },
+    { label:'AUTO FIN-7734-VK\n(12 tiistai-iltaa)', x:0.72, y:0.68, color:'#ff2255', r:10, special:true },
+    { label:'SVEITSILÄINEN\nPANKKITILI\n(digitaalinen)', x:0.8, y:0.2, color:'#ff2255', r:12 },
+  ];
+
+  const routes = [
+    { from:2, to:3, color:'rgba(255,34,85,0.5)', dash:[6,4] },
+    { from:4, to:3, color:'rgba(255,170,0,0.4)', dash:[4,4] },
+  ];
+
+  let pulse = 0;
+  const anim = setInterval(() => {
+    if (!document.getElementById('win-'+winId)) { clearInterval(anim); return; }
+    pulse = (pulse+0.04)%(Math.PI*2); render();
+  }, 50);
+
+  function render() {
+    const W = canvas.width, H = canvas.height;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,W,H);
+
+    // Background
+    ctx.fillStyle = '#020810'; ctx.fillRect(0,0,W,H);
+
+    // City grid
+    ctx.strokeStyle = 'rgba(0,229,255,0.06)'; ctx.lineWidth=1;
+    for (let x=0;x<W;x+=50) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for (let y=0;y<H;y+=50) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+    // City blocks
+    ctx.fillStyle='rgba(0,229,255,0.03)';
+    [[0.1,0.1,0.25,0.2],[0.4,0.1,0.2,0.15],[0.65,0.05,0.3,0.25],[0.05,0.5,0.2,0.3],[0.55,0.4,0.15,0.2]].forEach(([x,y,w,h])=>{
+      ctx.fillRect(x*W,y*H,w*W,h*H);
+      ctx.strokeStyle='rgba(0,229,255,0.05)'; ctx.strokeRect(x*W,y*H,w*W,h*H);
+    });
+
+    // Routes
+    routes.forEach(r => {
+      const a=locations[r.from], b=locations[r.to];
+      ctx.beginPath(); ctx.strokeStyle=r.color; ctx.lineWidth=2;
+      ctx.setLineDash(r.dash); ctx.moveTo(a.x*W,a.y*H); ctx.lineTo(b.x*W,b.y*H); ctx.stroke();
+      ctx.setLineDash([]);
+    });
+
+    // Locations
+    locations.forEach(loc => {
+      const x=loc.x*W, y=loc.y*H;
+      if (loc.special) {
+        ctx.beginPath(); ctx.arc(x,y,loc.r+6+3*Math.sin(pulse),0,Math.PI*2);
+        ctx.fillStyle=`rgba(255,34,85,${0.08+0.06*Math.sin(pulse)})`; ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(x,y,loc.r,0,Math.PI*2);
+      ctx.fillStyle=loc.color+'22'; ctx.fill();
+      ctx.strokeStyle=loc.color; ctx.lineWidth=loc.special?2:1.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2); ctx.fillStyle=loc.color; ctx.fill();
+
+      const lines=loc.label.split('\n');
+      ctx.fillStyle=loc.color; ctx.font=`${loc.special?'bold ':''}10px Inconsolata`;
+      ctx.textAlign='center';
+      lines.forEach((l,i) => ctx.fillText(l, x, y+loc.r+14+i*12));
+    });
+
+    // Legend top-left
+    ctx.fillStyle='rgba(255,34,85,0.7)'; ctx.font='bold 11px Orbitron'; ctx.textAlign='left';
+    ctx.fillText('⚠ VIKTORIN REITTI TIISTAI-ILTAISIN', 10, 20);
+  }
+
+  resize();
+}
+
+// ===========================
+// EVIDENCE BOARD
+// ===========================
+function openEvidence() {
+  const id = createWin3('TODISTUSLAUTA', 560, 440, 150, 70);
+  const wc = document.getElementById('wc-'+id);
+
+  const toolbar = document.createElement('div'); toolbar.className='evidence-toolbar';
+  toolbar.innerHTML = `
+    <span style="font-family:Orbitron,sans-serif;font-size:9px;letter-spacing:2px;color:var(--cyan-dim);">SUODATA:</span>
+    <button class="ev-filter active" onclick="filterEv(this,'all',${id})">KAIKKI</button>
+    <button class="ev-filter" onclick="filterEv(this,'tekniikka',${id})">TEKNIIKKA</button>
+    <button class="ev-filter" onclick="filterEv(this,'henkilö',${id})">HENKILÖ</button>
+    <button class="ev-filter" onclick="filterEv(this,'kenttä',${id})">KENTTÄ</button>
+    <button class="ev-filter" onclick="filterEv(this,'talous',${id})">TALOUS</button>
+    <span style="margin-left:auto;font-size:10px;color:var(--text-dim);">Klikkaa tutkiaksesi</span>
+  `;
+
+  const board = document.createElement('div'); board.className='evidence-board'; board.id='ev-board-'+id;
+  wc.appendChild(toolbar); wc.appendChild(board);
+  renderEvidence(id, 'all');
+}
+
+window.filterEv = function(btn, cat, id) {
+  document.querySelectorAll('.ev-filter').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderEvidence(id, cat);
+};
+
+function renderEvidence(winId, cat) {
+  const board = document.getElementById('ev-board-'+winId); if (!board) return;
+  board.innerHTML = '';
+  const filtered = cat==='all' ? EVIDENCE : EVIDENCE.filter(e=>e.category===cat);
+  filtered.forEach(ev => {
+    const card = document.createElement('div');
+    card.className = 'evidence-card' + (ev.revealed?' revealed':'') + (ev.suspicious&&ev.revealed?' suspicious':'');
+    card.innerHTML = `
+      <h4>${ev.title} — ${ev.category.toUpperCase()}</h4>
+      <p>${ev.revealed ? ev.text : '[TUTKIMATTA — Klikkaa avataksesi]'}</p>
+      ${ev.revealed ? `<div class="verdict ${ev.verdict}">${ev.verdictText}</div>` : ''}
+    `;
+    card.onclick = () => {
+      if (!ev.revealed) {
+        ev.revealed = true;
+        S.evidenceStudied++;
+        if (S.evidenceStudied>=4) { S.objectives.studyEvidence=true; updateObjs3(); showNotif3('TODISTEET','Olet tutkinut tarpeeksi todisteita!','default'); }
+        renderEvidence(winId, cat);
+        if (ev.verdict==='betray') { S.trust+=3; updateTrust(); }
+        playC();
+      }
+    };
+    board.appendChild(card);
+  });
+}
+
+// ===========================
+// VERDICT
+// ===========================
+function openVerdict() {
+  const id = createWin3('TUOMIO', 500, 420, 200, 80);
+  const wc = document.getElementById('wc-'+id);
+
+  if (S.evidenceStudied < 3) {
+    wc.innerHTML = `<div style="padding:30px;text-align:center;color:var(--text-dim);">
+      <div style="font-size:32px;margin-bottom:16px;">⚠</div>
+      <div style="font-family:Orbitron,sans-serif;font-size:11px;letter-spacing:2px;color:var(--amber);">LIIAN VÄHÄN TODISTEITA</div>
+      <div style="margin-top:12px;font-size:12px;">Tutki vähintään 4 todistetta ennen tuomion tekemistä.<br>Avaa Todistuslauta.</div>
+    </div>`;
+    return;
+  }
+
+  const vc = document.createElement('div'); vc.className='verdict-container';
+  vc.innerHTML = `
+    <div class="verdict-title">⚖ TUOMIO</div>
+    <div class="verdict-desc">
+      Olet tutkinut todisteet. Nyt on aika päättää.<br>
+      Kuka on kaksoisagentti?<br><br>
+      <strong style="color:var(--amber)">Varoitus: Väärä syytös on peruuttamaton.</strong>
+    </div>
+    <div class="verdict-agents">
+      <div class="verdict-agent" id="va-viktor" style="cursor:pointer;border-color:var(--cyan-dim);" onclick="makeVerdict('viktor',${id})">
+        <div class="va-name" style="color:var(--cyan)">VIKTOR CHAIN</div>
+        <div style="font-size:28px;margin:8px 0">👨‍💼</div>
+        <div class="va-status" style="color:var(--text-dim)">Veteran-analyytikko</div>
+        <div style="font-size:10px;color:var(--red);margin-top:6px;">⚠ 12kk epäilty toiminta</div>
+      </div>
+      <div class="verdict-agent" id="va-lena" style="cursor:pointer;border-color:var(--cyan-dim);" onclick="makeVerdict('lena',${id})">
+        <div class="va-name" style="color:var(--cyan)">LENA VOSS</div>
+        <div style="font-size:28px;margin:8px 0">👩‍💻</div>
+        <div class="va-status" style="color:var(--text-dim)">Kyberturvallisuus</div>
+        <div style="font-size:10px;color:var(--green);margin-top:6px;">✓ Todistettu sijainti</div>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--text-dim);">Klikkaa syyttämääsi henkilöä</div>
+  `;
+
+  // Hover effects
+  vc.querySelectorAll('.verdict-agent').forEach(el => {
+    el.addEventListener('mouseenter', () => { el.style.borderColor='var(--cyan)'; el.style.boxShadow='var(--glow)'; });
+    el.addEventListener('mouseleave', () => { el.style.borderColor='var(--cyan-dim)'; el.style.boxShadow='none'; });
+  });
+
+  wc.appendChild(vc);
+}
+
+window.makeVerdict = function(accused, winId) {
+  S.objectives.makeDecision = true;
+  S.verdictMade = true;
+  updateObjs3();
+
+  const wc = document.getElementById('wc-'+winId); if (!wc) return;
+  const isCorrect = accused === S.traitor;
+
+  if (isCorrect) {
+    S.objectives.correctVerdict = true; updateObjs3();
+    wc.innerHTML = `<div class="verdict-container">
+      <div style="font-size:52px;color:var(--green);text-shadow:0 0 30px var(--green);margin-bottom:16px;">✓ OIKEIN</div>
+      <div style="font-family:Orbitron,sans-serif;font-size:12px;letter-spacing:3px;color:var(--green);margin-bottom:16px;">VIKTOR CHAIN ON KAKSOISAGENTTI</div>
+      <div style="color:var(--text-dim);font-size:12px;line-height:1.8;max-width:360px;text-align:center;margin-bottom:20px;">
+        Viktor Chain — alias Viktor Kjell — on myynyt tietoja 6 kuukauden ajan.<br>
+        Todisteet: sveitsiläinen tili, autorekisteri FIN-7734-VK,<br>kulkupoikkeamat ja datansiirrot.
+      </div>
+      <div style="color:var(--cyan);font-size:13px;margin-bottom:20px;">Luottamuspisteet: ${Math.round(S.trust)}/100</div>
+    </div>`;
+    setTimeout(() => {
+      document.getElementById('final-trust').textContent = Math.round(S.trust);
+      document.getElementById('win-screen').classList.add('visible');
+    }, 2000);
+  } else {
+    wc.innerHTML = `<div class="verdict-container">
+      <div style="font-size:52px;color:var(--red);text-shadow:0 0 30px var(--red);margin-bottom:16px;">✗ VÄÄRIN</div>
+      <div style="font-family:Orbitron,sans-serif;font-size:12px;letter-spacing:3px;color:var(--red);margin-bottom:16px;">LENA VOSS ON VIATON</div>
+      <div style="color:var(--text-dim);font-size:12px;line-height:1.8;max-width:360px;text-align:center;margin-bottom:20px;">
+        Syytit väärää henkilöä. Viktor Chain pakeni varoituksesi ansiosta.<br>
+        Lena Vossilla oli todistettu alibi ja puhdas historia.
+      </div>
+    </div>`;
+    setTimeout(() => { document.getElementById('bad-screen').classList.add('visible'); }, 2000);
+  }
+};
+
+// ===========================
+// NOTIFICATIONS
+// ===========================
+function showNotif3(title, msg, type) {
+  const c = document.getElementById('notifications');
+  const n = document.createElement('div');
+  n.className = 'notif '+(type||'');
+  n.innerHTML = `<div class="notif-title">${title}</div><div>${msg}</div>`;
+  c.appendChild(n);
+  setTimeout(() => n.remove(), 4000);
+}
+
+// ===========================
+// START MENU
+// ===========================
+let s3open = false;
+function toggleStart3() {
+  s3open = !s3open;
+  let m = document.getElementById('sm3');
+  if (!m) {
+    m = document.createElement('div'); m.id='sm3';
+    m.style.cssText='position:absolute;bottom:42px;left:0;background:#020810;border:1px solid var(--cyan-dim);border-bottom:none;min-width:200px;z-index:200;display:none;';
+    m.innerHTML=`
+      <div style="padding:8px 14px;font-family:Orbitron,sans-serif;font-size:9px;letter-spacing:3px;color:var(--cyan-dim);border-bottom:1px solid var(--cyan-dark);">CIPHER OS v2.4</div>
+      <div style="padding:10px 16px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--cyan-dark);color:var(--text-dim);" ondblclick="openTerminal3();toggleStart3()">⬛ Terminal</div>
+      <div style="padding:10px 16px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--cyan-dark);color:var(--text-dim);" ondblclick="openPhone();toggleStart3()">📱 Puhelin</div>
+      <div style="padding:10px 16px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--cyan-dark);color:var(--text-dim);" ondblclick="openMap3();toggleStart3()">🗺 Kartta</div>
+      <div style="padding:10px 16px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--cyan-dark);color:var(--text-dim);" ondblclick="openEvidence();toggleStart3()">📋 Todisteet</div>
+      <div style="padding:10px 16px;cursor:pointer;font-size:13px;color:var(--text-dim);" ondblclick="openVerdict();toggleStart3()">⚖ Tuomio</div>
+    `;
+    document.getElementById('taskbar').appendChild(m);
+  }
+  m.style.display = s3open?'block':'none';
+}
+document.addEventListener('mousedown', e => {
+  if (s3open) { const m=document.getElementById('sm3'),b=document.getElementById('start-btn'); if(m&&!m.contains(e.target)&&e.target!==b){s3open=false;m.style.display='none';} }
+});
+
+// ===========================
+// SOUNDS
+// ===========================
+let ac3=null;
+function getAC(){if(!ac3)ac3=new(window.AudioContext||window.webkitAudioContext)();return ac3;}
+function playC(){try{const c=getAC(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type='sine';o.frequency.setValueAtTime(500+Math.random()*300,c.currentTime);g.gain.setValueAtTime(0.01,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.04);o.start();o.stop(c.currentTime+0.04);}catch(e){}}
+
+// ===========================
+// START
+// ===========================
+boot3();
+</script>
+</body>
+</html>
